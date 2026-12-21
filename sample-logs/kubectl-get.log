@@ -1,0 +1,14 @@
+$ kubectl get jobs -n team-a
+NAME                     STATUS     COMPLETIONS   DURATION   AGE
+embedding-demo-98bc1     Running    0/1           6m         7m
+training-demo-63a9f      Suspended  0/1                      4m
+
+$ kubectl get pods -n team-a
+NAME                           READY   STATUS    RESTARTS   AGE
+embedding-demo-98bc1-r9q7k     0/1     Pending   0          6m
+
+$ kubectl get nodes -L lab.gpu/class
+NAME           STATUS                     ROLES           AGE    VERSION   CLASS
+control-01     Ready                      control-plane   12d    v1.36.0   none
+worker-01      Ready,SchedulingDisabled   <none>          12d    v1.36.0   a5000-24g
+worker-02      Ready                      <none>          12d    v1.36.0   rtx5080-16g

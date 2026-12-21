@@ -1,0 +1,9 @@
+$ kubectl get events -n team-a --sort-by=.lastTimestamp
+LAST SEEN   TYPE      REASON              OBJECT                                  MESSAGE
+6m          Normal    Started             job/embedding-demo-98bc1               Admitted by clusterQueue team-a-cq
+6m          Normal    SuccessfulCreate    job/embedding-demo-98bc1               Created pod: embedding-demo-98bc1-r9q7k
+4m          Normal    Suspended           job/training-demo-63a9f                Job suspended
+30s         Warning   FailedScheduling    pod/embedding-demo-98bc1-r9q7k          0/3 nodes are available: 1 node(s) were unschedulable, 2 node(s) didn't match Pod's node affinity/selector.
+
+$ kubectl logs -n team-a job/embedding-demo-98bc1 -c main
+Error from server (BadRequest): container "main" in pod "embedding-demo-98bc1-r9q7k" is waiting to start: PodInitializing

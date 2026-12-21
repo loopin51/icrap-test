@@ -1,0 +1,27 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: kueue-gpu-rtx5080
+  namespace: team-a
+  labels:
+    kueue.x-k8s.io/queue-name: team-a-lq
+spec:
+  suspend: true            # Kueue가 admit 시 unsuspend
+  parallelism: 1
+  completions: 1
+  backoffLimit: 0
+  template:
+    spec:
+      restartPolicy: Never
+      nodeSelector: { lab.gpu/class: rtx5080-16g }
+      containers:
+        - name: work
+          image: nvcr.io/nvidia/cuda:12.8.1-base-ubuntu24.04
+          command: ["sh", "-c", "nvidia-smi -L && echo kueue-gpu-ok"]
+          resources:
+            requests:
+              cpu: "500m"
+              memory: "1Gi"
+              nvidia.com/gpu: 1
+            limits:
+              nvidia.com/gpu: 1

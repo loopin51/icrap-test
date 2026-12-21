@@ -1,0 +1,65 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: gpu-smoke-mig
+  namespace: workloads
+spec:
+  backoffLimit: 0
+  template:
+    spec:
+      restartPolicy: Never
+      nodeSelector: { lab.gpu/class: mig-24g }
+      containers:
+        - name: smoke
+          image: nvcr.io/nvidia/cuda:12.4.1-base-ubuntu22.04
+          command: ["nvidia-smi"]
+          resources:
+            requests:
+              cpu: "500m"
+              memory: "1Gi"
+            limits:
+              nvidia.com/gpu: 1
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: gpu-smoke-a5000
+  namespace: workloads
+spec:
+  backoffLimit: 0
+  template:
+    spec:
+      restartPolicy: Never
+      nodeSelector: { lab.gpu/class: a5000-24g }
+      containers:
+        - name: smoke
+          image: nvcr.io/nvidia/cuda:12.4.1-base-ubuntu22.04
+          command: ["nvidia-smi"]
+          resources:
+            requests:
+              cpu: "500m"
+              memory: "1Gi"
+            limits:
+              nvidia.com/gpu: 1
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: gpu-smoke-rtx5080
+  namespace: workloads
+spec:
+  backoffLimit: 0
+  template:
+    spec:
+      restartPolicy: Never
+      nodeSelector: { lab.gpu/class: rtx5080-16g }
+      containers:
+        - name: smoke
+          image: nvcr.io/nvidia/cuda:12.8.1-base-ubuntu24.04
+          command: ["sh", "-c", "nvidia-smi && nvidia-smi -L"]
+          resources:
+            requests:
+              cpu: "500m"
+              memory: "1Gi"
+            limits:
+              nvidia.com/gpu: 1

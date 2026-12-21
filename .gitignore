@@ -1,0 +1,14 @@
+**/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+*.tfvars.json
+crash.log
+.env
+.env.*
+!.env.example
+*.token
+*.tsbuildinfo
+node_modules/
+.next/
+__pycache__/

@@ -1,0 +1,42 @@
+{
+  "apiVersion": "kueue.x-k8s.io/v1beta2",
+  "kind": "WorkloadList",
+  "items": [
+    {
+      "metadata": {
+        "name": "job-embedding-demo-98bc1-8f7e2",
+        "namespace": "team-a",
+        "ownerReferences": [{ "kind": "Job", "name": "embedding-demo-98bc1" }]
+      },
+      "spec": { "queueName": "team-a-lq" },
+      "status": {
+        "admission": {
+          "clusterQueue": "team-a-cq",
+          "podSetAssignments": [{ "name": "main", "flavors": { "nvidia.com/gpu": "a5000-24g" } }]
+        },
+        "conditions": [
+          { "type": "QuotaReserved", "status": "True", "reason": "QuotaReserved" },
+          { "type": "Admitted", "status": "True", "reason": "Admitted" }
+        ]
+      }
+    },
+    {
+      "metadata": {
+        "name": "job-training-demo-63a9f-4a25b",
+        "namespace": "team-a",
+        "ownerReferences": [{ "kind": "Job", "name": "training-demo-63a9f" }]
+      },
+      "spec": { "queueName": "team-a-lq" },
+      "status": {
+        "conditions": [
+          {
+            "type": "QuotaReserved",
+            "status": "False",
+            "reason": "Pending",
+            "message": "couldn't assign flavors to pod set main: insufficient unused quota for nvidia.com/gpu in flavor a5000-24g"
+          }
+        ]
+      }
+    }
+  ]
+}

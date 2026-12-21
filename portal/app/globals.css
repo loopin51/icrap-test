@@ -1,0 +1,251 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@import url("https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css");
+
+@layer base {
+  :root {
+    --radius: 0.5rem;
+    --background: 43 33% 92%;   --foreground: 40 6% 10%;
+    --card: 43 38% 96%;         --card-foreground: 40 6% 10%;
+    --popover: 43 38% 96%;      --popover-foreground: 40 6% 10%;
+    --primary: 40 6% 10%;       --primary-foreground: 43 33% 93%;
+    --secondary: 42 24% 88%;    --secondary-foreground: 40 6% 10%;
+    --muted: 42 24% 88%;        --muted-foreground: 36 8% 38%; /* DESIGN.md 의 #7d786e(46%)는 종이 위 명암비 3.8:1 이라 WCAG AA(4.5:1)에 못 미친다 — 38% 로 내려 5.0:1 */
+    --accent: 42 24% 88%;       --accent-foreground: 40 6% 10%;
+    --destructive: 6 45% 38%;   --destructive-foreground: 43 33% 93%;
+    --border: 42 24% 84%;       --input: 42 24% 84%;   --ring: 40 6% 10%;
+    --border-strong: 40 13% 74%; /* DESIGN.md hairline-strong — 표 헤더 등 강조 구분선 */
+    --highlight: #7cf24d; --highlight-edge: #5cd130; --on-highlight: #14210b;
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    --dur-fast: 120ms; --dur: 200ms; --dur-slow: 320ms; /* DESIGN.md motion */
+    --grain-blend: multiply; --grain-opacity: 0.3;
+    /* 종이 질감 무늬. .paper-grain 과 시트(.sheet, top layer 라 고정 질감 위에 뜬다)가 같은 무늬를 쓴다. */
+    --grain-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3CfeComponentTransfer%3E%3CfeFuncA type='linear' slope='0' intercept='1'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+  /* DESIGN.md 는 `.dark` 클래스와 prefers-color-scheme 둘 다 허용한다. 지금은 수동 토글이
+     없으므로 **시스템 설정만** 따른다 — 토큰을 두 벌로 복제하면 드리프트가 생기기 때문에
+     블록은 하나만 둔다. 나중에 토글을 붙이면 `.dark` 선택자를 여기에 추가하면 된다. */
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --background: 40 6% 10%;    --foreground: 43 25% 92%;
+      --card: 40 6% 13%;          --card-foreground: 43 25% 92%;
+      --popover: 40 6% 13%;       --popover-foreground: 43 25% 92%;
+      --primary: 43 25% 92%;      --primary-foreground: 40 6% 10%;
+      --secondary: 40 5% 18%;     --secondary-foreground: 43 25% 92%;
+      --muted: 40 5% 18%;         --muted-foreground: 40 6% 62%;
+      --accent: 40 5% 18%;        --accent-foreground: 43 25% 92%;
+      --destructive: 6 40% 45%;   --destructive-foreground: 43 25% 92%;
+      --border: 40 5% 20%;        --input: 40 5% 20%;    --ring: 43 25% 92%;
+      --border-strong: 38 8% 24%;
+      /* grain 은 near-black 위에서 multiply 로는 사라진다 — screen 으로 뒤집는다(DESIGN.md). */
+      --grain-blend: screen; --grain-opacity: 0.16;
+    }
+  }
+  * { @apply border-border; }
+  html { -webkit-text-size-adjust: 100%; }
+  /* viewport-fit=cover(app/layout.tsx) 라 가로로 눕힌 휴대폰의 노치 쪽을 비운다. 다른 기기에서는 0 이다. */
+  body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); }
+  body { background: hsl(var(--background)); color: hsl(var(--foreground)); font-family: theme("fontFamily.sans"); -webkit-font-smoothing: antialiased; }
+  /* 클래스 없는 링크·요약도 키보드 포커스가 보여야 한다(DESIGN.md: 포커스는 늘 보이는 1px 잉크 링). */
+  a:focus-visible, summary:focus-visible { outline: 1px solid hsl(var(--ring)); outline-offset: 3px; border-radius: 2px; }
+  /* 숫자 열이 폴링마다 좌우로 흔들리지 않게 고정 폭 숫자를 쓴다. */
+  .font-mono, td, th { font-variant-numeric: tabular-nums; }
+}
+
+/* 고정 grain — opaque grayscale */
+.paper-grain {
+  position: fixed; inset: 0; pointer-events: none; z-index: 9999;
+  opacity: var(--grain-opacity); mix-blend-mode: var(--grain-blend);
+  background-image: var(--grain-image);
+}
+
+/* 단일 highlighter — nav 밑줄(hover/focus/aria-current) */
+.link-nav { position: relative; color: hsl(var(--muted-foreground)); text-decoration: none; }
+.link-nav::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: -4px; height: 2px;
+  background: var(--highlight); transform: scaleX(0); transform-origin: left;
+  transition: transform 0.15s var(--ease);
+}
+/* aria-selected: 탭(role="tab")의 지금 위치 — aria-current 와 같은 규칙이다(메트릭의 좁은 화면 탭 줄). */
+.link-nav:focus-visible, .link-nav[aria-current], .link-nav[aria-selected="true"] { color: hsl(var(--foreground)); }
+.link-nav:focus-visible::after, .link-nav[aria-current]::after, .link-nav[aria-selected="true"]::after { transform: scaleX(1); }
+/* hover 는 포인터가 있는 기기에서만 — 터치는 누른 뒤에도 hover 가 남는다(tailwind.config.ts hoverOnlyWhenSupported 와 같은 이유). */
+@media (hover: hover) {
+  .link-nav:hover { color: hsl(var(--foreground)); }
+  .link-nav:hover::after { transform: scaleX(1); }
+}
+
+/* 본문 안 링크 — 마커 쓸기(DESIGN.md link-inline). 글자는 잉크 그대로, 배경만 왼쪽에서 채워진다. */
+.link-inline {
+  color: hsl(var(--foreground)); text-decoration: underline; text-decoration-color: hsl(var(--border-strong));
+  text-underline-offset: 3px;
+  background-image: linear-gradient(var(--highlight), var(--highlight));
+  background-repeat: no-repeat; background-position: 0 100%; background-size: 0% 100%;
+  -webkit-box-decoration-break: clone; box-decoration-break: clone;
+  padding: 0 1px; transition: background-size 0.2s var(--ease);
+}
+.link-inline:focus-visible { background-size: 100% 100%; color: var(--on-highlight); text-decoration-color: transparent; }
+@media (hover: hover) { .link-inline:hover { background-size: 100% 100%; color: var(--on-highlight); text-decoration-color: transparent; } }
+
+/* ---------------------------------------------------------------------------
+   좁은 화면(640px 미만)의 주 메뉴 — components/nav-links.tsx MainNav.
+   아래 탭 막대: 종이 바탕 + 위 hairline. 지금 위치는 hairline 위에 얹은 라임 2px 선이다(link-nav 밑줄과 같은 하이라이터).
+   글자는 Pretendard 11px — 칸이 72px 남짓이라 자간을 벌린 모노는 한글이 흩어져 읽히지 않는다.
+   --------------------------------------------------------------------------- */
+.tab-bar {
+  position: fixed; inset: auto 0 0 0; z-index: 40;
+  border-top: 1px solid hsl(var(--border)); background: hsl(var(--background));
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.tab-link {
+  position: relative; display: flex; width: 100%; min-height: 3.5rem; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+  padding: 0 2px; font-size: 11px; font-weight: 500; line-height: 1.2; letter-spacing: -0.1px;
+  color: hsl(var(--muted-foreground)); -webkit-tap-highlight-color: transparent;
+  transition: color var(--dur-fast) var(--ease);
+}
+.tab-link::before {
+  content: ""; position: absolute; top: -1px; left: 50%; width: 2rem; height: 2px; margin-left: -1rem;
+  background: var(--highlight); transform: scaleX(0); transition: transform var(--dur-fast) var(--ease);
+}
+.tab-link[aria-current], .tab-link[data-current], .tab-link[aria-expanded="true"] { color: hsl(var(--foreground)); }
+.tab-link[aria-current]::before, .tab-link[data-current]::before { transform: scaleX(1); }
+.tab-link:active { background: hsl(var(--accent) / 0.6); }
+.tab-link:focus-visible { outline: 1px solid hsl(var(--ring)); outline-offset: -4px; border-radius: 6px; }
+
+/* 더보기 시트: 아래에서 올라오는 <dialog>(showModal — 포커스 가두기·Esc 는 브라우저가 한다). */
+.sheet {
+  position: fixed; inset: auto 0 0 0; margin: 0; width: 100%; max-width: 100%; max-height: 85dvh; overflow-y: auto;
+  border: 0; border-top: 1px solid hsl(var(--border-strong)); border-radius: 1rem 1rem 0 0;
+  background: hsl(var(--card)); color: hsl(var(--foreground)); padding: 0;
+  box-shadow: 0 -12px 32px rgba(26, 25, 23, 0.14);
+}
+.sheet::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
+  background-image: var(--grain-image); opacity: var(--grain-opacity); mix-blend-mode: var(--grain-blend);
+}
+.sheet::backdrop { background: rgba(26, 25, 23, 0.4); }
+.sheet[open] { animation: icrap-sheet-up var(--dur-slow) var(--ease) both; }
+.sheet[open]::backdrop { animation: icrap-fade var(--dur) var(--ease) both; }
+@keyframes icrap-sheet-up { from { transform: translateY(100%); } to { transform: none; } }
+@keyframes icrap-fade { from { opacity: 0; } to { opacity: 1; } }
+.sheet-link {
+  position: relative; display: flex; min-height: 3rem; align-items: center; gap: 0.75rem; padding: 0 0.75rem;
+  font-size: 15px; color: hsl(var(--foreground)); -webkit-tap-highlight-color: transparent;
+}
+.sheet-link::before {
+  content: ""; position: absolute; left: 0; top: 50%; width: 2px; height: 1.25rem; margin-top: -0.625rem;
+  background: var(--highlight); transform: scaleY(0); transition: transform var(--dur-fast) var(--ease);
+}
+.sheet-link[aria-current] { font-weight: 600; }
+.sheet-link[aria-current]::before { transform: scaleY(1); }
+.sheet-link:active { background: hsl(var(--accent) / 0.6); }
+.sheet-link:focus-visible { outline: 1px solid hsl(var(--ring)); outline-offset: -2px; border-radius: 4px; }
+
+/* 좁은 화면의 쌓인 표 — components/ui/table.tsx <Table stack>. 열이 많은 관리 표는 375px 에서 열 셋만 보이고 나머지가
+   가로 스크롤 뒤에 숨었다(2026-10-20 실측: /admin/people 860px). 행을 카드 하나로 세우고 칸마다
+   왼쪽에 열 이름(data-label)을 붙인다. 머리글 줄은 화면에서만 숨긴다 — 표 구조는 화면 읽기 프로그램에 그대로 남는다.
+   열 이름은 float + flow-root 로 둔다: grid·flex 로 칸을 나누면 칸 안의 글과 배지가 낱낱의 격자 항목으로 흩어진다.
+   선택자(.table-stack td)가 Tailwind 유틸리티(클래스 하나)보다 구체적이라 칸에 걸린 nowrap·w-[1%]·text-right 를 덮는다. */
+@media (max-width: 639.98px) {
+  .table-stack, .table-stack tbody { display: block; width: 100%; min-width: 0; }
+  .table-stack thead {
+    position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap;
+  }
+  .table-stack tr { display: block; padding: 0.75rem 1rem; }
+  .table-stack td {
+    display: flow-root; width: auto; min-width: 0; max-width: none; padding: 0.25rem 0;
+    text-align: left; white-space: normal; overflow-wrap: anywhere;
+  }
+  .table-stack td[data-label] { padding-left: 6.5rem; }
+  .table-stack td[data-label]::before {
+    /* 대체 글 "" — 화면 읽기 프로그램은 머리글을 읽으므로 열 이름이 두 번 읽히지 않게 한다(지원하지 않는 브라우저는 앞 줄을 쓴다). */
+    content: attr(data-label); content: attr(data-label) / "";
+    float: left; width: 5.75rem; margin-left: -6.5rem; padding-top: 0.125rem;
+    font-family: theme("fontFamily.mono"); font-size: 11px; font-weight: 400; line-height: 1rem; letter-spacing: 0.6px;
+    color: hsl(var(--muted-foreground)); overflow-wrap: normal; word-break: keep-all;
+  }
+  /* 이름 없는 칸: 행의 첫 칸은 카드 제목이고, 끝의 조작 칸은 위와 띄운다. */
+  .table-stack td:not([data-label]):not([colspan]):first-child { padding-bottom: 0.375rem; font-weight: 500; }
+  .table-stack td:not([data-label]):last-child:not(:first-child) { padding-top: 0.625rem; }
+}
+
+/* ---------------------------------------------------------------------------
+   움직임(DESIGN.md motion: "튀어 오르는 것이 아니라 드러나는 것"). 전부 CSS 다 — 라이브러리를 들이지 않는다.
+   ⚠️ 폴링으로 다시 그려질 때 반복되면 안 되는 것만 여기 둔다: 애니메이션은 요소가 처음 붙을 때 한 번만 돈다.
+   ⚠️ 종이 질감(.paper-grain)은 절대 움직이지 않는다.
+   --------------------------------------------------------------------------- */
+
+/* 화면 진입: 직계 자식이 8px 아래에서 차례로 떠오른다(40ms 간격). 카드 격자에도 쓴다. */
+@keyframes icrap-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.enter-stagger > * { animation: icrap-rise var(--dur-slow) var(--ease) both; }
+.enter-stagger > *:nth-child(2) { animation-delay: 40ms; }
+.enter-stagger > *:nth-child(3) { animation-delay: 80ms; }
+.enter-stagger > *:nth-child(4) { animation-delay: 120ms; }
+.enter-stagger > *:nth-child(5) { animation-delay: 160ms; }
+.enter-stagger > *:nth-child(6) { animation-delay: 200ms; }
+.enter-stagger > *:nth-child(n+7) { animation-delay: 240ms; }
+
+/* 조건부로 나타나는 덩어리(오류·안내·확인 줄·비밀값): 위에서 살짝 내려오며 드러난다. */
+@keyframes icrap-reveal { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+.reveal { animation: icrap-reveal var(--dur) var(--ease) both; }
+
+/* 값이 바뀐 배지: 짧게 겹쳐 바뀐다(key 를 상태로 줘서 바뀔 때만 다시 붙게 한다). */
+@keyframes icrap-swap { from { opacity: 0; transform: scale(0.94); } to { opacity: 1; transform: none; } }
+.swap-in { animation: icrap-swap var(--dur) var(--ease) both; }
+
+/* 진행 중 표시점: 천천히 숨 쉰다. 상태를 전하는 움직임이라 반복을 허용한다(장식용 반복은 두지 않는다). */
+@keyframes icrap-breathe { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
+.breathe { animation: icrap-breathe 1.6s ease-in-out infinite; }
+
+/* 선택 표시 [■]: 도장 찍듯 나타난다. */
+@keyframes icrap-stamp { from { opacity: 0; transform: scale(1.6); } to { opacity: 1; transform: none; } }
+.stamp { display: inline-block; animation: icrap-stamp var(--dur) var(--ease) both; }
+
+/* 사용량 막대: 처음엔 0 에서 차오르고, 폴링으로 값이 바뀌면 폭이 부드럽게 따라간다. */
+@keyframes icrap-grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.bar-fill { transform-origin: left; animation: icrap-grow 600ms var(--ease) both; transition: width var(--dur-slow) var(--ease); }
+
+/* 노드 연결 상태(/cluster, 사용자 요청 2026-10-09): 정상이면 흰 테두리가, 끊기면 옅은 적색 테두리가 천천히 깜빡인다.
+   상태를 전하는 반복이라 허용한다. 색만으로 알리지 않는다 — 카드에 "연결됨/연결 끊김" 글자가 함께 있다.
+   ⚠️ 밝은 화면에서 흰색은 종이 위라 은은하게만 보인다(어두운 화면에서 또렷하다). 사용자가 흰색을 지정했다. */
+@keyframes icrap-node-ok {
+  0%, 100% { border-color: hsl(var(--border)); box-shadow: 0 0 0 0 rgba(255, 253, 248, 0); }
+  50% { border-color: #fffdf8; box-shadow: 0 0 0 1px #fffdf8, 0 0 16px 2px rgba(255, 253, 248, 0.6); }
+}
+@keyframes icrap-node-down {
+  0%, 100% { border-color: hsl(var(--destructive) / 0.35); box-shadow: 0 0 0 0 hsl(var(--destructive) / 0); }
+  50% { border-color: hsl(var(--destructive) / 0.6); box-shadow: 0 0 0 1px hsl(var(--destructive) / 0.4), 0 0 16px 2px hsl(var(--destructive) / 0.22); }
+}
+.node-ok { animation: icrap-node-ok 3.2s ease-in-out infinite; }
+.node-down { animation: icrap-node-down 2.4s ease-in-out infinite; background-color: hsl(var(--destructive) / 0.04); }
+
+/* 메트릭 다이얼: 넘긴 방향에서 밀려 들어온다(아래로 돌리면 아래에서 위로). components/metrics/metric-dial.tsx */
+@keyframes icrap-dial-down { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
+@keyframes icrap-dial-up { from { opacity: 0; transform: translateY(-24px); } to { opacity: 1; transform: none; } }
+.dial-in-down { animation: icrap-dial-down var(--dur-slow) var(--ease) both; }
+.dial-in-up { animation: icrap-dial-up var(--dur-slow) var(--ease) both; }
+
+/* 접는 영역: 높이 0fr ↔ 1fr 로 열고 닫는다(높이를 재지 않아도 된다). components/ui/collapse.tsx */
+.collapse-grid { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows var(--dur) var(--ease), opacity var(--dur) var(--ease); }
+.collapse-grid[data-open="true"] { grid-template-rows: 1fr; opacity: 1; }
+.collapse-grid > * { overflow: hidden; min-height: 0; }
+
+/* 마커 쓸기: 대화형 카드의 제목. hover/focus 때 라임이 왼쪽에서 칠해진다(DESIGN.md highlight — 쉴 때는 투명). */
+.marker {
+  background-image: linear-gradient(var(--highlight), var(--highlight));
+  background-repeat: no-repeat; background-position: 0 100%; background-size: 0% 100%;
+  -webkit-box-decoration-break: clone; box-decoration-break: clone;
+  padding: 0 2px; margin: 0 -2px; transition: background-size var(--dur) var(--ease), color var(--dur) var(--ease);
+}
+/* focus-within 이 아니라 :focus-visible — 마우스로 고른 라디오에 포커스가 남아도 쉴 때 칠해져 있으면 안 된다. */
+.group:has(:focus-visible) .marker { background-size: 100% 100%; color: var(--on-highlight); }
+@media (hover: hover) { .group:hover .marker, .marker:hover { background-size: 100% 100%; color: var(--on-highlight); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .link-nav::after, .link-inline, .tab-link::before, .sheet-link::before { transition: none; }
+  .animate-pulse, .animate-spin, .breathe { animation: none; }
+  /* 위의 움직임을 한꺼번에 끈다. 끝 상태(보이는 상태)로 바로 간다. */
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; animation-delay: 0ms !important; transition-duration: 0.01ms !important; }
+}

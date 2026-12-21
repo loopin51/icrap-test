@@ -1,0 +1,5 @@
+project_id = "icrap-test"
+
+[auth]
+site_url = "http://127.0.0.1:4001"
+additional_redirect_urls = ["http://127.0.0.1:4001/auth/callback", "http://127.0.0.1:4000/auth/callback"]
